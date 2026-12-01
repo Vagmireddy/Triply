@@ -1,0 +1,21 @@
+import { Router } from 'express';
+import { getTrips, createTrip, getTrip, updateTrip, duplicateTrip, deleteTrip } from '../controllers/trip.controller';
+import { getItinerary, addDay } from '../controllers/itinerary.controller';
+import { getExpenses, addExpense } from '../controllers/expense.controller';
+import { authenticate } from '../middleware/auth';
+import { validate } from '../middleware/validate';
+import { tripSchema, expenseSchema } from '../validators';
+
+const router = Router();
+router.use(authenticate);
+router.get('/', getTrips);
+router.post('/', validate(tripSchema), createTrip);
+router.get('/:id', getTrip);
+router.put('/:id', updateTrip);
+router.post('/:id/duplicate', duplicateTrip);
+router.delete('/:id', deleteTrip);
+router.get('/:tripId/itinerary', getItinerary);
+router.post('/:tripId/itinerary/days', addDay);
+router.get('/:tripId/expenses', getExpenses);
+router.post('/:tripId/expenses', validate(expenseSchema), addExpense);
+export default router;

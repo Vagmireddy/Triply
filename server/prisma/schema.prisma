@@ -1,0 +1,186 @@
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id                String            @id @default(cuid())
+  name              String
+  email             String            @unique
+  passwordHash      String?
+  profileImage      String?
+  preferredCurrency String            @default("USD")
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  trips             Trip[]
+  savedPlaces       SavedPlace[]
+  notifications     Notification[]
+  preferences       TravelPreference?
+  oauthAccounts     OAuthAccount[]
+}
+
+model OAuthAccount {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider       String
+  providerUserId String
+  email          String?
+  createdAt      DateTime @default(now())
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
+}
+
+model Destination {
+  id                   String       @id @default(cuid())
+  name                 String
+  country              String
+  region               String       @default("Global")
+  description          String
+  imageUrl             String
+  latitude             Float
+  longitude            Float
+  category             String
+  estimatedDailyBudget Float
+  bestTimeToVisit      String       @default("Spring & Autumn")
+  attractions          Attraction[]
+  trips                Trip[]
+  savedPlaces          SavedPlace[]
+
+  @@index([category])
+  @@index([name])
+}
+
+model Attraction {
+  id            String              @id @default(cuid())
+  destinationId String
+  destination   Destination         @relation(fields: [destinationId], references: [id])
+  name          String
+  description   String
+  imageUrl      String
+  latitude      Float
+  longitude     Float
+  category      String
+  estimatedCost Float
+  activities    ItineraryActivity[]
+  savedPlaces   SavedPlace[]
+}
+
+model Trip {
+  id             String         @id @default(cuid())
+  userId         String
+  user           User           @relation(fields: [userId], references: [id])
+  name           String
+  destinationId  String
+  destination    Destination    @relation(fields: [destinationId], references: [id])
+  startLocation  String
+  startDate      DateTime
+  endDate        DateTime
+  travellerCount Int
+  travelType     String         @default("SOLO")
+  travelStyle    String[]
+  transportation String[]
+  accommodation  String         @default("MID_RANGE")
+  totalBudget    Float
+  currency       String         @default("USD")
+  status         TripStatus     @default(DRAFT)
+  notes          String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  itineraryDays  ItineraryDay[]
+  expenses       Expense[]
+
+  @@index([userId])
+  @@index([destinationId])
+}
+
+enum TripStatus {
+  DRAFT
+  UPCOMING
+  ONGOING
+  COMPLETED
+}
+
+model ItineraryDay {
+  id         String              @id @default(cuid())
+  tripId     String
+  trip       Trip                @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  date       DateTime
+  dayNumber  Int
+  title      String
+  activities ItineraryActivity[]
+
+  @@unique([tripId, dayNumber])
+}
+
+model ItineraryActivity {
+  id             String       @id @default(cuid())
+  itineraryDayId String
+  itineraryDay   ItineraryDay @relation(fields: [itineraryDayId], references: [id], onDelete: Cascade)
+  attractionId   String?
+  attraction     Attraction?  @relation(fields: [attractionId], references: [id])
+  title          String
+  description    String?
+  startTime      String?
+  endTime        String?
+  estimatedCost  Float?
+  orderIndex     Int          @default(0)
+  notes          String?
+  activityType   String       @default("ACTIVITY")
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  tripId      String
+  trip        Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  category    String
+  description String
+  amount      Float
+  currency    String   @default("USD")
+  expenseDate DateTime
+  createdAt   DateTime @default(now())
+}
+
+model SavedPlace {
+  id            String       @id @default(cuid())
+  userId        String
+  user          User         @relation(fields: [userId], references: [id])
+  destinationId String?
+  destination   Destination? @relation(fields: [destinationId], references: [id])
+  attractionId  String?
+  attraction    Attraction?  @relation(fields: [attractionId], references: [id])
+  createdAt     DateTime     @default(now())
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id])
+  title     String
+  message   String
+  type      NotificationType @default(GENERAL)
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+}
+
+enum NotificationType {
+  TRIP_REMINDER
+  BUDGET_ALERT
+  ITINERARY_UPDATE
+  GENERAL
+}
+
+model TravelPreference {
+  id                   String   @id @default(cuid())
+  userId               String   @unique
+  user                 User     @relation(fields: [userId], references: [id])
+  preferredTravelStyle String[]
+  preferredBudget      String   @default("MID_RANGE")
+  preferredCurrency    String   @default("USD")
+}
