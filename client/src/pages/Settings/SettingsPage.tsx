@@ -228,7 +228,7 @@ export default function SettingsPage() {
                               ? 'Connected to your TRIPLY account'
                               : isConfigured
                                 ? 'Available to connect'
-                                : 'Requires server OAuth keys in server/.env'}
+                                : 'Currently unavailable'}
                           </p>
                         </div>
                         {isLinked ? (
@@ -249,7 +249,7 @@ export default function SettingsPage() {
                               window.location.href = getOAuthRedirectUrl(provider, '/settings', token);
                             }}
                           >
-                            {isConfigured ? 'Connect' : 'Not Configured'}
+                            {isConfigured ? 'Connect' : 'Unavailable'}
                           </Button>
                         )}
                       </div>

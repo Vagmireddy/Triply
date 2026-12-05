@@ -10,12 +10,13 @@ const RESET_SECRET = process.env.JWT_SECRET || 'triply-secret-key';
 
 export const register = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, password } = req.body;
+    const email = String(req.body.email).trim().toLowerCase();
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) throw new ConflictError('Email already registered');
     const passwordHash = await bcrypt.hash(password, 12);
     const user = await prisma.user.create({
-      data: { name, email, passwordHash },
+      data: { name: String(name).trim(), email, passwordHash },
       select: { id: true, name: true, email: true, preferredCurrency: true, createdAt: true },
     });
     const tokens = generateTokens(user.id);
@@ -27,7 +28,7 @@ export const login = async (req: Request, res: Response, next: NextFunction) => 
   try {
     const { email, password } = req.body;
     const user = await prisma.user.findUnique({
-      where: { email: String(email).toLowerCase() },
+      where: { email: String(email).trim().toLowerCase() },
       include: { oauthAccounts: { select: { provider: true } } },
     });
     if (!user) throw new UnauthorizedError('Invalid email or password');
@@ -70,7 +71,7 @@ export const refresh = async (req: Request, res: Response, next: NextFunction) =
 
 export const forgotPassword = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { email } = req.body;
+    const email = String(req.body.email).trim().toLowerCase();
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user) {
       return res.json(success({ sent: true }, 'If an account matches that email, a reset link has been generated.'));
