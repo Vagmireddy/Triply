@@ -46,11 +46,6 @@ export default function LoginPage() {
     }
   };
 
-  const fillDemo = () => {
-    setValue('email', 'demo@triply.app');
-    setValue('password', 'Demo@123');
-  };
-
   return (
     <motion.div
       initial={{ opacity: 0, y: 16 }}
@@ -113,16 +108,6 @@ export default function LoginPage() {
 
       <div className="mt-5">
         <OAuthButtons mode="login" />
-      </div>
-
-      <div className="mt-5 pt-5 border-t border-gray-100">
-        <button
-          type="button"
-          onClick={fillDemo}
-          className="w-full py-2.5 px-4 rounded-xl bg-offwhite hover:bg-sky/50 text-xs font-body font-medium text-navy transition-colors"
-        >
-          Use Demo Credentials (demo@triply.app / Demo@123)
-        </button>
       </div>
 
       <p className="text-center text-sm font-body text-text-secondary mt-6">

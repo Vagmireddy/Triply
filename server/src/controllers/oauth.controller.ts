@@ -44,13 +44,14 @@ export const startOAuthRedirect = (req: Request, res: Response, next: NextFuncti
     }
 
     const callbackUrl = `${getServerBaseUrl(req)}/api/auth/oauth/${provider}/callback`;
-    const state = createOAuthState({ provider, mode, linkUserId, redirectTo });
+    const clientUrl = getClientBaseUrl(req);
+    const state = createOAuthState({ provider, mode, linkUserId, redirectTo, clientUrl });
     const url = buildAuthorizeUrl(provider, state, callbackUrl);
 
     res.redirect(url);
   } catch (err) {
     // Redirect cleanly to frontend with readable error message if not yet configured
-    const clientUrl = getClientBaseUrl();
+    const clientUrl = getClientBaseUrl(req);
     const message = err instanceof Error ? err.message : 'Unable to start sign in';
     if (req.headers.accept?.includes('application/json')) {
       return next(err);
@@ -60,7 +61,7 @@ export const startOAuthRedirect = (req: Request, res: Response, next: NextFuncti
 };
 
 export const handleOAuthCallback = async (req: Request, res: Response) => {
-  const clientUrl = getClientBaseUrl();
+  let clientUrl = getClientBaseUrl(req);
   const providerParam = req.params.provider?.toLowerCase();
 
   try {
@@ -85,6 +86,9 @@ export const handleOAuthCallback = async (req: Request, res: Response) => {
     }
 
     const state = verifyOAuthState(stateToken, providerParam);
+    if (state.clientUrl) {
+      clientUrl = state.clientUrl;
+    }
     const callbackUrl = `${getServerBaseUrl(req)}/api/auth/oauth/${providerParam}/callback`;
     const profile = await exchangeCodeForProfile(providerParam, code, callbackUrl, appleUserRaw);
 

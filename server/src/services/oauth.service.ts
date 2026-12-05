@@ -20,6 +20,7 @@ interface OAuthStatePayload {
   mode: 'login' | 'link';
   linkUserId?: string;
   redirectTo?: string;
+  clientUrl?: string;
 }
 
 const STATE_SECRET = process.env.JWT_SECRET || 'triply-secret-key';
@@ -47,8 +48,72 @@ export function getConfiguredProviders(): Record<OAuthProvider, boolean> {
   };
 }
 
-export function getClientBaseUrl(): string {
-  return (process.env.CLIENT_URL || process.env.CORS_ORIGIN || 'http://localhost:5173').replace(/\/$/, '');
+const DEFAULT_PROD_CLIENT_URL = 'https://triply-web-ecru.vercel.app';
+const DEFAULT_DEV_CLIENT_URL = 'http://localhost:5173';
+const STATIC_ALLOWED_ORIGINS = new Set([
+  'http://localhost:5173',
+  'http://localhost:3000',
+  'http://127.0.0.1:5173',
+  'http://127.0.0.1:3000',
+  DEFAULT_PROD_CLIENT_URL,
+]);
+
+export function parseHttpOrigin(raw?: string | null): string | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!/^https?:\/\//i.test(trimmed)) return null;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
+function getEnvConfiguredOrigins(): string[] {
+  const combined = [process.env.CLIENT_URL, process.env.CORS_ORIGIN]
+    .filter(Boolean)
+    .join(',');
+  return combined
+    .split(',')
+    .map(entry => parseHttpOrigin(entry))
+    .filter((origin): origin is string => Boolean(origin));
+}
+
+export function isAllowedClientOrigin(origin?: string | null): boolean {
+  const parsedOrigin = parseHttpOrigin(origin);
+  if (!parsedOrigin) return false;
+  if (STATIC_ALLOWED_ORIGINS.has(parsedOrigin)) return true;
+
+  try {
+    const url = new URL(parsedOrigin);
+    if (url.protocol === 'https:' && url.hostname.endsWith('.vercel.app')) {
+      return true;
+    }
+  } catch {
+    return false;
+  }
+
+  return getEnvConfiguredOrigins().includes(parsedOrigin);
+}
+
+export function getClientBaseUrl(req?: Request): string {
+  const queryClient = typeof req?.query?.clientUrl === 'string' ? parseHttpOrigin(req.query.clientUrl) : null;
+  if (queryClient && isAllowedClientOrigin(queryClient)) {
+    return queryClient;
+  }
+
+  const refererOrigin = typeof req?.headers?.referer === 'string' ? parseHttpOrigin(req.headers.referer) : null;
+  if (refererOrigin && isAllowedClientOrigin(refererOrigin)) {
+    return refererOrigin;
+  }
+
+  const configured = getEnvConfiguredOrigins();
+  if (configured.length > 0) {
+    return configured[0];
+  }
+
+  return process.env.NODE_ENV === 'production' ? DEFAULT_PROD_CLIENT_URL : DEFAULT_DEV_CLIENT_URL;
 }
 
 export function getServerBaseUrl(req: Request): string {
